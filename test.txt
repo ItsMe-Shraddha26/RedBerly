@@ -1,0 +1,127 @@
+package Test;
+
+
+import java.time.Duration;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+public class Test {
+
+    WebDriver driver;
+    WebDriverWait wait;
+
+    String url = System.getenv("TEST_URL");
+
+    By slot09 = By.cssSelector("[data-testid='slot-09']");
+    By slot10 = By.cssSelector("[data-testid='slot-10']");
+    By reserve = By.cssSelector("[data-testid='reserve']");
+    By cancel = By.cssSelector("[data-testid='cancel']");
+    By status09 = By.cssSelector("[data-testid='status-09']");
+    By status10 = By.cssSelector("[data-testid='status-10']");
+    By message = By.cssSelector("[data-testid='booking-message']");
+
+    public void setup() {
+
+        driver = new ChromeDriver();
+        driver.manage().window().maximize();
+
+        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+
+        if (url == null || url.isBlank()) {
+            throw new IllegalStateException("Provide TEST_URL");
+        }
+
+        driver.get(url);
+    }
+
+    public void click(By locator) {
+        wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
+    }
+
+    public void verifyStatus(By locator, String expected) {
+
+        wait.until(ExpectedConditions.textToBe(locator, expected));
+
+        String actual = driver.findElement(locator).getText().trim();
+
+        if (!actual.equals(expected)) {
+            throw new AssertionError("Expected: " + expected +
+                    " Actual: " + actual);
+        }
+
+        System.out.println(actual);
+    }
+
+    public void test1() {
+
+        setup();
+
+        try {
+            verifyStatus(status10, "Reserved by another employee");
+
+            click(slot10);
+            click(reserve);
+
+            wait.until(ExpectedConditions.textToBe(
+                    message, "Slot unavailable"));
+
+            String actual = driver.findElement(message).getText().trim();
+
+            if (!actual.equals("Slot unavailable")) {
+                throw new AssertionError("Wrong message");
+            }
+
+            verifyStatus(status10, "Reserved by another employee");
+
+            System.out.println("Test 1 Passed");
+
+        } finally {
+            driver.quit();
+        }
+    }
+
+    public void test2() {
+
+        setup();
+
+        try {
+            verifyStatus(status09, "Available");
+
+            click(slot09);
+            click(reserve);
+
+            verifyStatus(status09, "Reserved by you");
+
+            WebElement oldStatus = driver.findElement(status09);
+
+            driver.navigate().refresh();
+
+            wait.until(ExpectedConditions.stalenessOf(oldStatus));
+
+            verifyStatus(status09, "Reserved by you");
+
+            click(slot09);
+            click(cancel);
+
+            verifyStatus(status09, "Available");
+
+            System.out.println("Test 2 Passed");
+
+        } finally {
+            driver.quit();
+        }
+    }
+
+    public static void main(String[] args) {
+
+    	 Test obj = new Test();
+
+        obj.test1();
+        obj.test2();
+    }
+}
